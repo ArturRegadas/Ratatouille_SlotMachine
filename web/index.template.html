@@ -51,27 +51,43 @@
         align-items: center;
         justify-content: center;
         padding: 2rem;
+        /* Salão parisiense à luz de velas: brilho quente ao centro,
+           bordas em oxblood e verde escuro, sem o preto vazio. */
         background:
-          radial-gradient(130% 90% at 50% 20%, var(--oxblood-2) 0%, var(--oxblood) 60%, #1a060a 100%);
+          radial-gradient(70% 55% at 50% 42%, rgba(207,162,63,0.16) 0%, rgba(207,162,63,0) 60%),
+          radial-gradient(120% 120% at 50% 0%, var(--oxblood-2) 0%, var(--oxblood) 55%),
+          linear-gradient(160deg, #3a1016 0%, #260a10 45%, #16271f 100%);
       }
       #loader.hidden { display: none; }
 
-      /* Textura sutil de papel antigo. */
+      /* Papel de parede damasco Art Nouveau, discreto. */
       #loader::before {
         content: "";
         position: absolute;
         inset: 0;
         pointer-events: none;
-        opacity: 0.06;
+        opacity: 0.08;
         background-image:
-          repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px),
-          repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 3px);
-        mix-blend-mode: overlay;
+          radial-gradient(circle at 25% 25%, var(--gold-1) 0 1.5px, transparent 2px),
+          radial-gradient(circle at 75% 75%, var(--gold-1) 0 1.5px, transparent 2px),
+          radial-gradient(circle at 50% 50%, transparent 10px, rgba(243,213,138,0.5) 11px, transparent 12px);
+        background-size: 54px 54px, 54px 54px, 54px 54px;
+        background-position: 0 0, 27px 27px, 0 0;
+      }
+
+      /* Vinheta suave nas bordas para dar profundidade. */
+      #loader::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(120% 100% at 50% 45%, transparent 55%, rgba(0,0,0,0.45) 100%);
       }
 
       /* Moldura Art Nouveau. */
       .frame {
         position: relative;
+        z-index: 1;
         width: min(560px, 90vw);
         padding: clamp(2.2rem, 6vw, 3.4rem) clamp(1.6rem, 5vw, 3rem);
         text-align: center;
@@ -213,7 +229,7 @@
           <path d="M268 20 C276 30, 284 30, 292 20" stroke-width="1.2"/>
         </svg>
 
-        <p class="eyebrow">Paris &middot; Belle Époque</p>
+        <p class="eyebrow">Paris</p>
         <h1 class="title">Ratatouille<span class="flourish">La Machine à Sous</span></h1>
 
         <div class="rule"><span class="line"></span><span class="pip"></span><span class="line"></span></div>
