@@ -44,6 +44,12 @@ else {
     Copy-Item (Join-Path $build "appRatatouilleWeb.html") (Join-Path $dist "index.html")
 }
 
+# Logo da aba do navegador (favicon).
+$favicon = Join-Path $here "favicon.svg"
+if (Test-Path $favicon) {
+    Copy-Item $favicon (Join-Path $dist "favicon.svg")
+}
+
 # Impede o Jekyll de ignorar arquivos que começam com "_".
 New-Item -ItemType File -Path (Join-Path $dist ".nojekyll") | Out-Null
 
