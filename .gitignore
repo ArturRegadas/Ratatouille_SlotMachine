@@ -1,0 +1,4 @@
+# Saídas de build da versão web
+web/build-wasm/
+web/build-desktop/
+web/dist/

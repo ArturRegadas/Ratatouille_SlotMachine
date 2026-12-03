@@ -41,31 +41,20 @@ qt_add_executable(appRatatouilleSlotMachine
 felgo_configure_executable(appRatatouilleSlotMachine)
 
 # Deploy resources to build folder/package directly
-# comment for publishing
-deploy_resources("${QmlFiles};${AssetsFiles}")
+# comment for publishing / web (WASM): resources must be compiled into the binary via qrc
+# deploy_resources is NOT supported for WebAssembly builds
+if(NOT EMSCRIPTEN)
+    deploy_resources("${QmlFiles};${AssetsFiles}")
+endif()
 
 # Add QML files and resources to QML module to included them via QRC automatically:
+# QML_FILES and RESOURCES are mandatory for WebAssembly (everything is packaged into the .wasm via qrc)
 qt_add_qml_module(appRatatouilleSlotMachine
     URI RatatouilleSlotMachine
     VERSION 1.0
-# uncomment for publishing:
-#    QML_FILES ${QmlFiles}
-#    RESOURCES ${AssetsFiles}
+    QML_FILES ${QmlFiles}
+    RESOURCES ${AssetsFiles}
     NO_RESOURCE_TARGET_PATH
-    QML_FILES qml/config/SymbolRats.qml
-    QML_FILES qml/slotMachine/BlocksBoxWinning.qml
-    QML_FILES qml/slotMachine/BoxWinning.qml
-    QML_FILES qml/slotMachine/LineSymbol.qml
-    QML_FILES qml/slotMachine/Ratatouille.qml
-    QML_FILES qml/slotMachine/Symbol.qml
-    QML_FILES qml/slotMachine/WinAnalysis.qml
-    QML_FILES qml/slotMachine/WinningLine.qml
-    QML_FILES qml/BottonBar.qml
-    QML_FILES qml/Chronometer.qml
-    QML_FILES qml/Main.qml
-    QML_FILES qml/PopUpWin.qml
-    QML_FILES qml/Sounds.qml
-    QML_FILES qml/TopBar.qml
 )
 
 # NOTE: for PUBLISHING, perform the following steps:

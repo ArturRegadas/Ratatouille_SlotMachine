@@ -22,15 +22,14 @@ int main(int argc, char *argv[])
     // This does not work if using Felgo Developer App, only for Felgo Cloud Builds and local builds
     felgo.setLicenseKey(PRODUCT_LICENSE_KEY);
 
-    // use this during development
-    // for PUBLISHING, use the entry point below
+    // On WebAssembly (and for publishing) the QML/JS files and assets are compiled into
+    // the binary via Qt's resource system (qrc), so they must be loaded from "qrc:/".
+    // On desktop during development we keep loading from the deployed files for faster iteration.
+#ifdef Q_OS_WASM
+    felgo.setMainQmlFileName(QStringLiteral("qrc:/qml/Main.qml"));
+#else
     felgo.setMainQmlFileName(QStringLiteral("qml/Main.qml"));
-
-    // use this instead of the above call to avoid deployment of the qml files and compile them into the binary with qt's resource system qrc
-    // this is the preferred deployment option for publishing apps to the app stores, because then your qml files and js files are protected
-    // to avoid deployment of your qml files and images, also comment the deploy_resources command in the CMakeLists file
-    // also see the CMakeLists.txt file for more details
-    //felgo.setMainQmlFileName(QStringLiteral("qrc:/qml/Main.qml"));
+#endif
 
     engine.load(QUrl(felgo.mainQmlFileName()));
 
