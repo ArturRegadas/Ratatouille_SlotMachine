@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3d58a"/>
+      <stop offset="0.5" stop-color="#cfa23f"/>
+      <stop offset="1" stop-color="#9c7320"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="#3b0d12"/>
+  <rect x="4" y="4" width="56" height="56" rx="9" fill="none" stroke="url(#gold)" stroke-width="1.5"/>
+  <!-- Volutas Art Nouveau nos cantos superiores -->
+  <path d="M14 20 C14 13, 22 13, 22 20 C22 24, 18 24, 18 21"
+        fill="none" stroke="url(#gold)" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M50 20 C50 13, 42 13, 42 20 C42 24, 46 24, 46 21"
+        fill="none" stroke="url(#gold)" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Monograma R -->
+  <text x="32" y="44" text-anchor="middle"
+        font-family="Georgia, 'Times New Roman', serif"
+        font-size="34" font-weight="700" fill="url(#gold)">R</text>
+  <!-- Filete inferior -->
+  <path d="M18 50 H46" stroke="url(#gold)" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="32" cy="50" r="1.8" fill="url(#gold)"/>
+</svg>

@@ -1,0 +1,345 @@
+<!doctype html>
+<!--
+  Casca HTML da versão web (Qt for WebAssembly).
+  Carrega o runtime Qt e apresenta a tela de carregamento (barra de
+  progresso real do download do .wasm) antes de entregar o jogo.
+-->
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, height=device-height, user-scalable=0, viewport-fit=cover" />
+    <meta name="theme-color" content="#2a0a0d" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>Ratatouille</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Marcellus+SC&display=swap" rel="stylesheet" />
+
+    <style>
+      :root {
+        --oxblood:   #2a0a0d;
+        --oxblood-2: #45121a;
+        --forest:    #1d3b2f;
+        --gold-1:    #f3d58a;
+        --gold-2:    #cfa23f;
+        --gold-3:    #9c7320;
+        --cream:     #f4e7cf;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        padding: 0;
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--oxblood);
+        color: var(--cream);
+        font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      }
+
+      /* Superfície onde o Qt desenha o jogo. */
+      #screen { width: 100%; height: 100%; display: none; }
+
+      /* ---- Tela de carregamento ---- */
+      #loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        /* Salão parisiense à luz de velas: brilho quente ao centro,
+           bordas em oxblood e verde escuro, sem o preto vazio. */
+        background:
+          radial-gradient(70% 55% at 50% 42%, rgba(207,162,63,0.16) 0%, rgba(207,162,63,0) 60%),
+          radial-gradient(120% 120% at 50% 0%, var(--oxblood-2) 0%, var(--oxblood) 55%),
+          linear-gradient(160deg, #3a1016 0%, #260a10 45%, #16271f 100%);
+      }
+      #loader.hidden { display: none; }
+
+      /* Papel de parede damasco Art Nouveau, discreto. */
+      #loader::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.08;
+        background-image:
+          radial-gradient(circle at 25% 25%, var(--gold-1) 0 1.5px, transparent 2px),
+          radial-gradient(circle at 75% 75%, var(--gold-1) 0 1.5px, transparent 2px),
+          radial-gradient(circle at 50% 50%, transparent 10px, rgba(243,213,138,0.5) 11px, transparent 12px);
+        background-size: 54px 54px, 54px 54px, 54px 54px;
+        background-position: 0 0, 27px 27px, 0 0;
+      }
+
+      /* Vinheta suave nas bordas para dar profundidade. */
+      #loader::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(120% 100% at 50% 45%, transparent 55%, rgba(0,0,0,0.45) 100%);
+      }
+
+      /* Moldura Art Nouveau. */
+      .frame {
+        position: relative;
+        z-index: 1;
+        width: min(560px, 90vw);
+        padding: clamp(2.2rem, 6vw, 3.4rem) clamp(1.6rem, 5vw, 3rem);
+        text-align: center;
+      }
+      .frame .ornament {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        inset: 0;
+        pointer-events: none;
+      }
+      .frame .ornament path,
+      .frame .ornament line,
+      .frame .ornament circle { stroke: var(--gold-2); fill: none; }
+
+      .eyebrow {
+        font-family: "Marcellus SC", serif;
+        letter-spacing: 0.42em;
+        text-transform: uppercase;
+        font-size: clamp(0.62rem, 2.2vw, 0.8rem);
+        color: var(--gold-1);
+        opacity: 0.85;
+        margin: 0 0 0.6rem;
+        padding-left: 0.42em;
+      }
+
+      .title {
+        font-family: "Cormorant Garamond", serif;
+        font-weight: 700;
+        font-size: clamp(2.6rem, 11vw, 4.6rem);
+        line-height: 0.95;
+        margin: 0;
+        color: var(--cream);
+        text-shadow: 0 1px 0 rgba(0,0,0,0.55);
+      }
+      .title .flourish {
+        display: block;
+        font-family: "Marcellus SC", serif;
+        font-weight: 400;
+        letter-spacing: 0.5em;
+        font-size: clamp(0.7rem, 2.6vw, 0.95rem);
+        color: var(--gold-1);
+        margin-top: 0.9rem;
+        padding-left: 0.5em;
+      }
+
+      /* Divisória dourada com losango central. */
+      .rule {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.9rem;
+        margin: 1.6rem auto 1.4rem;
+        width: 78%;
+        color: var(--gold-2);
+      }
+      .rule .line {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--gold-2), transparent);
+      }
+      .rule .pip {
+        width: 9px; height: 9px;
+        transform: rotate(45deg);
+        border: 1px solid var(--gold-2);
+      }
+
+      /* Barra de progresso em filete dourado. */
+      .meter {
+        position: relative;
+        width: 78%;
+        margin: 0 auto;
+        height: 10px;
+        border: 1px solid var(--gold-3);
+        background: rgba(0,0,0,0.35);
+        box-shadow: inset 0 1px 2px rgba(0,0,0,0.6);
+      }
+      .meter > span {
+        position: absolute;
+        inset: 1px;
+        width: 0%;
+        background: linear-gradient(90deg, var(--gold-3), var(--gold-1));
+        transition: width 0.25s ease;
+      }
+      .meter.indeterminate > span {
+        width: 34% !important;
+        animation: sweep 1.3s cubic-bezier(.45,.05,.55,.95) infinite;
+      }
+      @keyframes sweep {
+        0%   { left: -34%; }
+        100% { left: 100%; }
+      }
+
+      .status {
+        font-family: "Marcellus SC", serif;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        font-size: clamp(0.66rem, 2.3vw, 0.82rem);
+        color: var(--gold-1);
+        opacity: 0.82;
+        margin-top: 1.25rem;
+        min-height: 1.4em;
+      }
+
+      .error {
+        display: none;
+        margin: 1.4rem auto 0;
+        max-width: 90%;
+        color: #f6d9d2;
+        border-top: 1px solid rgba(207,162,63,0.4);
+        padding-top: 1rem;
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+
+      noscript {
+        display: block;
+        margin-top: 1.2rem;
+        color: var(--gold-1);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="screen"></div>
+
+    <div id="loader">
+      <div class="frame">
+        <!-- Moldura ornamental desenhada em SVG. -->
+        <svg class="ornament" viewBox="0 0 560 420" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="6" y="6" width="548" height="408" stroke-width="1.5"/>
+          <rect x="14" y="14" width="532" height="392" stroke-width="0.75"/>
+          <!-- Volutas dos quatro cantos -->
+          <path d="M14 48 C14 24, 42 24, 42 46 C42 60, 26 60, 26 50" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M546 48 C546 24, 518 24, 518 46 C518 60, 534 60, 534 50" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M14 372 C14 396, 42 396, 42 374 C42 360, 26 360, 26 370" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M546 372 C546 396, 518 396, 518 374 C518 360, 534 360, 534 370" stroke-width="1.4" stroke-linecap="round"/>
+          <!-- Pingente central superior -->
+          <circle cx="280" cy="14" r="4" stroke-width="1.2"/>
+          <path d="M268 20 C276 30, 284 30, 292 20" stroke-width="1.2"/>
+        </svg>
+
+        <p class="eyebrow">Paris</p>
+        <h1 class="title">Ratatouille<span class="flourish">La Machine à Sous</span></h1>
+
+        <div class="rule"><span class="line"></span><span class="pip"></span><span class="line"></span></div>
+
+        <div class="meter indeterminate" id="bar"><span id="barFill"></span></div>
+        <p class="status" id="status">Preparando a cozinha</p>
+
+        <div class="error" id="error"></div>
+        <noscript>É necessário ativar o JavaScript para jogar.</noscript>
+      </div>
+    </div>
+
+    <script type="text/javascript">
+      const loaderEl = document.querySelector('#loader');
+      const screenEl = document.querySelector('#screen');
+      const statusEl = document.querySelector('#status');
+      const barEl = document.querySelector('#bar');
+      const barFill = document.querySelector('#barFill');
+      const errorEl = document.querySelector('#error');
+
+      function setProgress(fraction) {
+        barEl.classList.remove('indeterminate');
+        const pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+        barFill.style.width = pct + '%';
+        return pct;
+      }
+
+      function setStatus(text) { statusEl.textContent = text; }
+
+      function showGame() {
+        loaderEl.classList.add('hidden');
+        screenEl.style.display = 'block';
+      }
+
+      function showError(message) {
+        barEl.style.display = 'none';
+        setStatus('Não foi possível abrir o jogo');
+        errorEl.style.display = 'block';
+        errorEl.textContent = message;
+      }
+
+      // Baixa o .wasm manualmente para ter progresso real de download
+      // e entrega o módulo já compilado ao Qt via config.qt.module.
+      async function fetchWasmWithProgress(url) {
+        const response = await fetch(url);
+        if (!response.ok)
+          throw new Error('Falha ao baixar ' + url + ' (HTTP ' + response.status + ')');
+
+        const total = Number(response.headers.get('content-length')) || 0;
+        if (!total || !response.body) {
+          setStatus('Carregando');
+          return await WebAssembly.compileStreaming(response.clone?.() ?? response)
+            .catch(async () => WebAssembly.compile(await response.arrayBuffer()));
+        }
+
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
+        setStatus('Servindo o prato principal');
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+          const pct = setProgress(received / total);
+          setStatus('Servindo o prato principal — ' + pct + '%');
+        }
+
+        const bytes = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+
+        setStatus('Ajustando o tempero');
+        return await WebAssembly.compile(bytes.buffer);
+      }
+
+      async function init() {
+        try {
+          const wasmModule = fetchWasmWithProgress('appRatatouilleWeb.wasm');
+
+          await qtLoad({
+            qt: {
+              module: wasmModule,
+              entryFunction: window.appRatatouilleWeb_entry,
+              containerElements: [screenEl],
+              onLoaded: () => {
+                setProgress(1);
+                setStatus('Bon appétit');
+                showGame();
+              },
+              onExit: (exitData) => {
+                const code = exitData && exitData.code;
+                showError(
+                  'A aplicação encerrou' +
+                  (code !== undefined ? ' (código ' + code + ')' : '') +
+                  '. Recarregue a página para tentar de novo.'
+                );
+              },
+            },
+          });
+        } catch (e) {
+          console.error(e);
+          showError((e && e.message) ? e.message : String(e));
+        }
+      }
+
+      window.addEventListener('load', init);
+    </script>
+
+    <script src="appRatatouilleWeb.js"></script>
+    <script type="text/javascript" src="qtloader.js"></script>
+  </body>
+</html>
