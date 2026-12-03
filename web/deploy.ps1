@@ -22,11 +22,27 @@ if (-not (Test-Path (Join-Path $build "appRatatouilleWeb.wasm"))) {
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Path $dist | Out-Null
 
-Copy-Item (Join-Path $build "appRatatouilleWeb.*") $dist
+# Copia o módulo WASM, o glue JS e o loader do Qt.
+# O qtloader.js é OBRIGATÓRIO: ele define qtLoad(). Sem ele o site
+# fica "a carregar" para sempre porque qtLoad não existe.
+Copy-Item (Join-Path $build "appRatatouilleWeb.wasm") $dist
+Copy-Item (Join-Path $build "appRatatouilleWeb.js")   $dist
+Copy-Item (Join-Path $build "qtloader.js")            $dist
 Copy-Item (Join-Path $build "assets") $dist -Recurse
 
-# O GitHub Pages abre index.html na raiz do site.
-Copy-Item (Join-Path $dist "appRatatouilleWeb.html") (Join-Path $dist "index.html")
+if (-not (Test-Path (Join-Path $dist "qtloader.js"))) {
+    throw "qtloader.js não foi copiado; a página não vai carregar."
+}
+
+# index.html usa a nossa tela de carregamento personalizada, não a padrão do Qt.
+$template = Join-Path $here "index.template.html"
+if (Test-Path $template) {
+    Copy-Item $template (Join-Path $dist "index.html")
+}
+else {
+    # Fallback: usa o HTML gerado pelo Qt.
+    Copy-Item (Join-Path $build "appRatatouilleWeb.html") (Join-Path $dist "index.html")
+}
 
 # Impede o Jekyll de ignorar arquivos que começam com "_".
 New-Item -ItemType File -Path (Join-Path $dist ".nojekyll") | Out-Null
